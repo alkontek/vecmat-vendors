@@ -2,8 +2,9 @@
 
 Optional modules for [Vecmat](https://github.com/alkavan/vecmat) a simple math linear algebra library in C.
 
-Modules live under `<vendor>/<name>/` and are loaded when their path appears in `VECMAT_MODULES`.
-Each module provides a `module.cmake` that sets `VECMAT_MODULE_KIND` to `backend|width|feature`.
+Modules live under `<vendor>/<name>/` and are loaded when their path appears in
+`VECMAT_MODULES`. Each module provides a `module.cmake` that sets
+`VECMAT_MODULE_KIND` to `backend|width|feature`.
 
 ## Using the official repository
 
@@ -19,16 +20,18 @@ Then configure with the modules you want:
 
 ```bash
 cmake -S . -B build \
-  -DVECMAT_MODULES="arm/cortex-a5x;arm/fp16"
+  -DVECMAT_MODULES="arm/fp16;alkontek/int8-gemm;alkontek/transformer"
 ```
 
-Paths are relative to `vendors/`. You can also keep the repository beside the tree and pass
-`-DVECMAT_MODULES_PATH=../vecmat-vendors` instead of using a submodule.
+Paths are relative to `vendors/`. You can also keep the repository beside the
+tree and pass `-DVECMAT_MODULES_PATH=../vecmat-vendors` instead of using a
+submodule.
 
 ## Your own vendors repository
 
-Anyone can create a `vendors/` repository. The only requirement is the same layout: a directory tree of
-`<vendor>/<name>/module.cmake` (plus the sources the module lists).
+Anyone can create a `vendors/` repository. The only requirement is the same
+layout: a directory tree of `<vendor>/<name>/module.cmake` (plus the sources the
+module lists).
 
 Point vecmat at it the same way:
 
@@ -48,10 +51,10 @@ cmake -S . -B build \
 
 - `arm/fp16` — Arm fp16 GEMM override (width)
 - `intel/fp16` — Intel fp16 GEMM override (width)
-- `arm/cortex-a5x` — Cortex-A53 / A55 schedule (backend; internal)  
-  fully tested on [NXP FRDM-IMX95](https://www.nxp.com/design/design-center/development-boards-and-designs/FRDM-IMX95)
-  development board.
-- `alkontek/md` — cutoff neighbor lists, caller-supplied pair exclusions, shifted-force Lennard-Jones and Coulomb pairs,
-  and the kinetic energy of a particle span (feature).
-- `alkontek/int8-gemm` — weight-only block-scale int8 GEMM (feature). Activations stay the float width. NEON on AArch64, GA10x when CUDA is present.
-- `alkontek/transformer` — fused SwiGLU, Llama half-split RoPE, and square causal grouped-query attention (feature). Scalar f32 and f64.
+- `alkontek/md` — cutoff neighbor lists, caller-supplied pair exclusions,
+  shifted-force Lennard-Jones and Coulomb pairs, and the kinetic energy of a 
+  particle span (feature).
+- `alkontek/int8-gemm` — weight-only block-scale int8 GEMM (feature). 
+  Activations stay the float width. NEON on AArch64, GA10x when CUDA is present.
+- `alkontek/transformer` — fused SwiGLU, Llama half-split RoPE, and square 
+  causal grouped-query attention (feature). Scalar f32 and f64.
