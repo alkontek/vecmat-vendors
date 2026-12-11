@@ -53,3 +53,4 @@ cmake -S . -B build \
   development board.
 - `alkontek/md` — cutoff neighbor lists, caller-supplied pair exclusions, shifted-force Lennard-Jones and Coulomb pairs,
   and the kinetic energy of a particle span (feature).
+- `alkontek/int8-gemm` — weight-only block-scale int8 GEMM (feature). Activations stay the float width. NEON on AArch64, GA10x when CUDA is present.
