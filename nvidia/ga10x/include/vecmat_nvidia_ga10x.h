@@ -7,22 +7,23 @@
 
 /**
  * @file
- * @brief NVIDIA GA10x (GeForce 30xx, compute capability 8.6) device module.
+ * @brief NVIDIA GA10x device module (compute capability 8.6 and 8.7).
  *
- * Call `vm_nvidia_ga10x_register()` after the Vecmat device API is available.
- * A machine without a GA10x part registers nothing and returns
+ * GeForce 30xx is 8.6. Jetson Orin is 8.7. Call
+ * `vm_nvidia_ga10x_register()` after the Vecmat device API is available.
+ * A machine without one of those parts registers nothing and returns
  * `VM_DEVICE_ERR_UNSUPPORTED`.
  */
 
 #include <vecmat.h>
 
 /**
- * @brief Probe for a compute-capability 8.6 GPU and register it.
+ * @brief Probe for a compute-capability 8.6 or 8.7 GPU and register it.
  *
  * @return `VM_DEVICE_OK` when `nvidia-ga10x` is registered (including a
  *         repeat call for the same device). `VM_DEVICE_ERR_UNSUPPORTED`
- *         when no GA10x is present. Other `VM_DEVICE_ERR_*` values come
- *         from `vm_device_register()`.
+ *         when no GA10x or Orin part is present. Other `VM_DEVICE_ERR_*`
+ *         values come from `vm_device_register()`.
  */
 VEC_API int vm_nvidia_ga10x_register(void);
 

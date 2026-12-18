@@ -4,8 +4,9 @@
 
 # Weight-only block-scale int8 GEMM. Loaded as alkontek/int8-gemm.
 # Scalar reference, plus a NEON body on AArch64 and a GA10x library when
-# the CUDA toolkit is present. Does not register a backend or a width,
-# and does not enter vm_gemm_ukernel. nvidia/ga10x stays TF32 WMMA.
+# the CUDA toolkit is present. Does not register a backend, a width, or a
+# device, and does not enter vm_gemm_ukernel. nvidia/ga10x stays TF32 WMMA.
+# The GA10x archive is sm_86 and sm_87.
 
 set(VECMAT_MODULE_KIND feature)
 
@@ -67,7 +68,7 @@ if(CMAKE_CUDA_COMPILER)
                     VECMAT_HAVE_ABI_64)
         endif()
         set_target_properties(vecmat_int8_gemm_ga10x_obj32 PROPERTIES
-                CUDA_ARCHITECTURES 86
+                CUDA_ARCHITECTURES "86;87"
                 CUDA_STANDARD 17
                 CUDA_STANDARD_REQUIRED ON
                 POSITION_INDEPENDENT_CODE ON)
@@ -84,7 +85,7 @@ if(CMAKE_CUDA_COMPILER)
                     VECMAT_HAVE_ABI_32)
         endif()
         set_target_properties(vecmat_int8_gemm_ga10x_obj64 PROPERTIES
-                CUDA_ARCHITECTURES 86
+                CUDA_ARCHITECTURES "86;87"
                 CUDA_STANDARD 17
                 CUDA_STANDARD_REQUIRED ON
                 POSITION_INDEPENDENT_CODE ON)

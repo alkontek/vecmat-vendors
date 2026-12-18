@@ -338,3 +338,124 @@ jobs:
       - name: Run tests
         working-directory: vecmat
         run: ./build/test/vecmat_tests
+
+  # No GA10x, Orin, Mali, or VideoCore hardware here. CUDA is compiled only when
+  # nvcc is on PATH. OpenCL modules compile against the ICD. The test returns
+  # when the board is absent. That run is not a device test.
+  ga10x:
+    name: ga10x-compile
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout vendors
+        uses: actions/checkout@v5
+
+      - name: Checkout vecmat
+        uses: actions/checkout@v5
+        with:
+          repository: alkontek/vecmat
+          ref: master
+          path: vecmat
+
+      - name: Install build tools
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-cli.sources || true
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake
+
+      - name: Compile when nvcc is present
+        working-directory: vecmat
+        run: |
+          if ! command -v nvcc >/dev/null 2>&1; then
+            echo "nvcc not present; CUDA compile skipped"
+            exit 0
+          fi
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVECMAT_MODULES="nvidia/ga10x;alkontek/int8-gemm" \
+            -DVECMAT_MODULES_PATH=${{ github.workspace }} \
+            -DVECMAT_BUILD_TESTS=ON \
+            -DVECMAT_INSTALL=OFF
+          cmake --build build --parallel \
+            --target vecmat_nvidia_ga10x vecmat_int8_gemm_ga10x \
+                     vecmat_tests vecmat_benchmarks
+          echo "compiled only; device tests were not run"
+
+  mali-g310:
+    name: mali-g310
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout vendors
+        uses: actions/checkout@v5
+
+      - name: Checkout vecmat
+        uses: actions/checkout@v5
+        with:
+          repository: alkontek/vecmat
+          ref: master
+          path: vecmat
+
+      - name: Install build tools and OpenCL ICD
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-cli.sources || true
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake ocl-icd-opencl-dev
+
+      - name: Configure and build
+        working-directory: vecmat
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVECMAT_MODULES=arm/mali-g310 \
+            -DVECMAT_MODULES_PATH=${{ github.workspace }} \
+            -DVECMAT_BUILD_TESTS=ON \
+            -DVECMAT_INSTALL=OFF
+          cmake --build build --parallel --target vecmat_tests
+
+      - name: Run host tests
+        working-directory: vecmat
+        run: |
+          ./build/test/vecmat_tests
+          echo "no Mali-G310 on this runner; the device test did not run a kernel"
+
+  videocore:
+    name: videocore
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout vendors
+        uses: actions/checkout@v5
+
+      - name: Checkout vecmat
+        uses: actions/checkout@v5
+        with:
+          repository: alkontek/vecmat
+          ref: master
+          path: vecmat
+
+      - name: Install build tools and OpenCL ICD
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list \
+                     /etc/apt/sources.list.d/azure-cli.list \
+                     /etc/apt/sources.list.d/azure-cli.sources || true
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake ocl-icd-opencl-dev
+
+      - name: Configure and build
+        working-directory: vecmat
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVECMAT_MODULES=broadcom/videocore \
+            -DVECMAT_MODULES_PATH=${{ github.workspace }} \
+            -DVECMAT_BUILD_TESTS=ON \
+            -DVECMAT_INSTALL=OFF
+          cmake --build build --parallel --target vecmat_tests
+
+      - name: Run host tests
+        working-directory: vecmat
+        run: |
+          ./build/test/vecmat_tests
+          echo "no VideoCore VII on this runner; the device test did not run a kernel"

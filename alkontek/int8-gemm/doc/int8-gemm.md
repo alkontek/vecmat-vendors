@@ -25,8 +25,9 @@ C[i, j] = alpha * acc + beta * C[i, j]
 
 `beta == 0` does not read `C`. The scalar reference is `src/ref.c`.
 On AArch64, `src/neon.c` replaces that body. When the CUDA toolkit is
-present, `src/ga10x.cu` builds `vecmat_int8_gemm_ga10x` for sm_86. That
-library defines the same symbols and is not linked into libvecmat.
+present, `src/ga10x.cu` builds `vecmat_int8_gemm_ga10x` for sm_86 and
+sm_87. That library defines the same symbols and is not linked into
+libvecmat. It does not register a device.
 `nvidia/ga10x` stays TF32 WMMA.
 
 ```bash

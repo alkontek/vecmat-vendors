@@ -6,7 +6,7 @@
  * GA10x body of `vm_int8_gemm`. Same contract as the scalar reference.
  * Activations stay the float width, so this is not an int8 tensor-core
  * MMA, and it is not the TF32 WMMA path in nvidia/ga10x. Built as
- * `vecmat_int8_gemm_ga10x` for sm_86 when the CUDA toolkit is present.
+ * `vecmat_int8_gemm_ga10x` for sm_86 and sm_87 when the CUDA toolkit is present.
  * vecmat core keeps the scalar or NEON symbol; linking both duplicates it.
  */
 

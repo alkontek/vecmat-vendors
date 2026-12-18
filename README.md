@@ -4,7 +4,7 @@ Optional modules for [Vecmat](https://github.com/alkavan/vecmat) a simple math l
 
 Modules live under `<vendor>/<name>/` and are loaded when their path appears in
 `VECMAT_MODULES`. Each module provides a `module.cmake` that sets
-`VECMAT_MODULE_KIND` to `backend|width|feature`.
+`VECMAT_MODULE_KIND` to `backend|width|feature|device`.
 
 ## Using the official repository
 
@@ -58,3 +58,9 @@ cmake -S . -B build \
   Activations stay the float width. NEON on AArch64, GA10x when CUDA is present.
 - `alkontek/transformer` — fused SwiGLU, Llama half-split RoPE, and square 
   causal grouped-query attention (feature). Scalar f32 and f64.
+- `nvidia/ga10x` — GeForce 30xx (compute capability 8.6) and Jetson Orin
+  (8.7) f32 device. Tensor-core GEMM. Orin can wrap host memory.
+- `arm/mali-g310` — Mali-G310 (i.MX 95) f32 device over OpenCL. Wraps host
+  memory when the buffer is host-visible.
+- `broadcom/videocore` — Pi 5 VideoCore VII f32 device over OpenCL. Wraps
+  host memory when the buffer is host-visible.

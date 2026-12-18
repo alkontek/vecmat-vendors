@@ -10,9 +10,10 @@
  * CUDA entry points implemented in ga10x.cu. This file stays C and does not
  * include a CUDA header. The native queue pointer is owned by ga10x.cu.
  */
-int ga10x_probe(int *ordinal, size_t *mem_bytes);
+int ga10x_probe(int *ordinal, size_t *mem_bytes, int *host_memory);
 int ga10x_buffer_create(int ordinal, size_t bytes, void **native);
-void ga10x_buffer_destroy(int ordinal, void *native);
+void ga10x_buffer_destroy(int ordinal, void *native, int wrapped);
+int ga10x_buffer_wrap(int ordinal, void *host, size_t bytes, void **native);
 int ga10x_queue_create(int ordinal, void **native);
 void ga10x_queue_destroy(int ordinal, void *native);
 int ga10x_queue_sync(int ordinal, void *native);
@@ -34,10 +35,12 @@ int ga10x_gemm(int ordinal, void *native, float *C, const float *A,
 typedef struct ga10x_ctx {
     int ordinal;
     size_t mem_bytes;
+    int host_memory;
 } ga10x_ctx;
 
 static ga10x_ctx ga10x_state;
 static int ga10x_have;
+static const vm_device_ops *ga10x_use;
 
 static void ga10x_info(void *ctx, vm_device_info *out)
 {
@@ -47,6 +50,9 @@ static void ga10x_info(void *ctx, vm_device_info *out)
     out->name = "nvidia-ga10x";
     out->dtypes = VM_DTYPE_BIT(VM_DTYPE_F32);
     out->caps = VM_DEVICE_CAP_ASYNC;
+    if (g->host_memory) {
+        out->caps |= VM_DEVICE_CAP_HOST_MEMORY;
+    }
     out->mem_bytes = g->mem_bytes;
 }
 
@@ -66,12 +72,16 @@ static int ga10x_buf_create(void *ctx, size_t bytes, void **native)
     return ga10x_buffer_create(g->ordinal, bytes, native);
 }
 
+static int ga10x_buf_wrap(void *ctx, void *host, size_t bytes, void **native)
+{
+    const ga10x_ctx *g = (const ga10x_ctx *)ctx;
+    return ga10x_buffer_wrap(g->ordinal, host, bytes, native);
+}
+
 static void ga10x_buf_destroy(void *ctx, void *native, int wrapped)
 {
     const ga10x_ctx *g = (const ga10x_ctx *)ctx;
-    if (!wrapped) {
-        ga10x_buffer_destroy(g->ordinal, native);
-    }
+    ga10x_buffer_destroy(g->ordinal, native, wrapped);
 }
 
 static int ga10x_q_create(void *ctx, void **native)
@@ -143,22 +153,33 @@ static const vm_device_ops ga10x_ops = {
     ga10x_q_write, ga10x_q_read, ga10x_q_copy, ga10x_submit, ga10x_finish
 };
 
+static const vm_device_ops ga10x_ops_host = {
+    sizeof(vm_device_ops), VM_DEVICE_OPS_VERSION,
+    ga10x_info, ga10x_supports,
+    ga10x_buf_create, ga10x_buf_wrap, ga10x_buf_destroy,
+    ga10x_q_create, ga10x_q_destroy,
+    ga10x_q_write, ga10x_q_read, ga10x_q_copy, ga10x_submit, ga10x_finish
+};
+
 int vm_nvidia_ga10x_register(void)
 {
     int ordinal = 0;
     size_t mem_bytes = 0;
+    int host_memory = 0;
 
     if (ga10x_have) {
-        return vm_device_register(&ga10x_ops, &ga10x_state);
+        return vm_device_register(ga10x_use, &ga10x_state);
     }
 
-    int rc = ga10x_probe(&ordinal, &mem_bytes);
+    int rc = ga10x_probe(&ordinal, &mem_bytes, &host_memory);
     if (rc != VM_DEVICE_OK) {
         return rc;
     }
 
     ga10x_state.ordinal = ordinal;
     ga10x_state.mem_bytes = mem_bytes;
+    ga10x_state.host_memory = host_memory;
+    ga10x_use = host_memory ? &ga10x_ops_host : &ga10x_ops;
     ga10x_have = 1;
-    return vm_device_register(&ga10x_ops, &ga10x_state);
+    return vm_device_register(ga10x_use, &ga10x_state);
 }

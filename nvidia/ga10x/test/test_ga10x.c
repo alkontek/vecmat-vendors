@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 ALKONTEK <git@alkontek.com>
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <vecmat.h>
@@ -60,7 +61,6 @@ static void check_info(vm_device *dev)
     REQUIRE(info.name && strcmp(info.name, "nvidia-ga10x") == 0);
     REQUIRE(info.dtypes == VM_DTYPE_BIT(VM_DTYPE_F32));
     REQUIRE((info.caps & VM_DEVICE_CAP_ASYNC) != 0);
-    REQUIRE((info.caps & VM_DEVICE_CAP_HOST_MEMORY) == 0);
     REQUIRE(info.mem_bytes > 0);
     REQUIRE(vm_device_supports(dev, VM_DEVICE_OP_ARRAY_ADD, VM_DTYPE_F32) == 1);
     REQUIRE(vm_device_supports(dev, VM_DEVICE_OP_ARRAY_MUL, VM_DTYPE_F32) == 1);
@@ -68,7 +68,53 @@ static void check_info(vm_device *dev)
     REQUIRE(vm_device_supports(dev, VM_DEVICE_OP_GEMM, VM_DTYPE_F32) == 1);
     REQUIRE(vm_device_supports(dev, VM_DEVICE_OP_GEMM, VM_DTYPE_F64) == 0);
     REQUIRE(vm_device_supports(dev, VM_DEVICE_OP_ARRAY_ADD, VM_DTYPE_F64) == 0);
-    REQUIRE(vm_buffer_wrap(dev, &host, sizeof host, &wrapped) == VM_DEVICE_ERR_UNSUPPORTED);
+    if ((info.caps & VM_DEVICE_CAP_HOST_MEMORY) == 0) {
+        REQUIRE(vm_buffer_wrap(dev, &host, sizeof host, &wrapped) == VM_DEVICE_ERR_UNSUPPORTED);
+    }
+}
+
+/* Orin maps caller memory. A discrete 8.6 card leaves this path. */
+static void check_wrap(vm_device *dev)
+{
+    vm_device_info info;
+    vm_queue *q = NULL;
+    vm_buffer *a = NULL;
+    vm_buffer *b = NULL;
+    vm_buffer *c = NULL;
+    float *ha = NULL;
+    float *hb = NULL;
+    float *hc = NULL;
+    const int n = 8;
+
+    REQUIRE(vm_device_info_get(dev, &info) == VM_DEVICE_OK);
+    if ((info.caps & VM_DEVICE_CAP_HOST_MEMORY) == 0) {
+        return;
+    }
+    ha = (float *)malloc((size_t)n * sizeof(float));
+    hb = (float *)malloc((size_t)n * sizeof(float));
+    hc = (float *)malloc((size_t)n * sizeof(float));
+    REQUIRE(ha != NULL && hb != NULL && hc != NULL);
+    for (int i = 0; i < n; ++i) {
+        ha[i] = (float)i;
+        hb[i] = 1.0f;
+        hc[i] = -1.0f;
+    }
+    REQUIRE(vm_buffer_wrap(dev, ha, (size_t)n * sizeof(float), &a) == VM_DEVICE_OK);
+    REQUIRE(vm_buffer_wrap(dev, hb, (size_t)n * sizeof(float), &b) == VM_DEVICE_OK);
+    REQUIRE(vm_buffer_wrap(dev, hc, (size_t)n * sizeof(float), &c) == VM_DEVICE_OK);
+    REQUIRE(vm_queue_create(dev, &q) == VM_DEVICE_OK);
+    REQUIRE(vm_queue_array_add(q, VM_DTYPE_F32, c, a, b, n) == VM_DEVICE_OK);
+    REQUIRE(vm_queue_finish(q) == VM_DEVICE_OK);
+    for (int i = 0; i < n; ++i) {
+        REQUIRE(f32_near(hc[i], ha[i] + hb[i]));
+    }
+    vm_queue_destroy(q);
+    vm_buffer_destroy(a);
+    vm_buffer_destroy(b);
+    vm_buffer_destroy(c);
+    free(ha);
+    free(hb);
+    free(hc);
 }
 
 static void check_against_cpu(vm_device *gpu)
@@ -190,5 +236,6 @@ TEST_CASE(nvidia_ga10x_registers_or_skips, "[ga10x]")
     dev = find_named("nvidia-ga10x");
     REQUIRE(dev != NULL);
     check_info(dev);
+    check_wrap(dev);
     check_against_cpu(dev);
 }

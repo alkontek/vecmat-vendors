@@ -4,7 +4,8 @@
 
 # NVIDIA GA10x device. Loaded as nvidia/ga10x.
 # Its own CUDA library: not a float object, and not a CPU backend.
-# Does not append VECMAT_MODULE_HOOKS or a register list.
+# sm_86 (GeForce 30xx) and sm_87 (Jetson Orin). Does not append
+# VECMAT_MODULE_HOOKS or a register list.
 # The test calls vm_nvidia_ga10x_register() itself.
 
 set(VECMAT_MODULE_KIND device)
@@ -30,7 +31,7 @@ target_include_directories(vecmat_nvidia_ga10x PRIVATE
         ${_ga10x}/include
         ${CMAKE_SOURCE_DIR}/include)
 set_target_properties(vecmat_nvidia_ga10x PROPERTIES
-        CUDA_ARCHITECTURES 86
+        CUDA_ARCHITECTURES "86;87"
         CUDA_STANDARD 17
         CUDA_STANDARD_REQUIRED ON
         C_STANDARD 11
@@ -39,19 +40,22 @@ set_target_properties(vecmat_nvidia_ga10x PROPERTIES
 target_link_libraries(vecmat_nvidia_ga10x PUBLIC CUDA::cudart)
 
 function(vecmat_module_nvidia_ga10x_tests)
-    if(NOT TARGET vecmat_tests)
-        return()
-    endif()
-    target_include_directories(vecmat_tests PRIVATE
-            ${_ga10x}/include ${CMAKE_SOURCE_DIR}/test)
-    if(MSVC)
-        target_link_libraries(vecmat_tests PRIVATE vecmat_nvidia_ga10x vecmat_static)
-    else()
-        # vm_device_register lives in vecmat_static. Rescan so this archive can see it.
-        target_link_libraries(vecmat_tests PRIVATE
-                "-Wl,--start-group" vecmat_nvidia_ga10x vecmat_static "-Wl,--end-group")
-    endif()
+    foreach(_t vecmat_tests vecmat_benchmarks)
+        if(NOT TARGET ${_t})
+            continue()
+        endif()
+        target_include_directories(${_t} PRIVATE
+                ${_ga10x}/include ${CMAKE_SOURCE_DIR}/test)
+        if(MSVC)
+            target_link_libraries(${_t} PRIVATE vecmat_nvidia_ga10x vecmat_static)
+        else()
+            # vm_device_register lives in vecmat_static. Rescan so this archive can see it.
+            target_link_libraries(${_t} PRIVATE
+                    "-Wl,--start-group" vecmat_nvidia_ga10x vecmat_static "-Wl,--end-group")
+        endif()
+    endforeach()
 endfunction()
 
 list(APPEND VECMAT_MODULE_TEST_HOOKS vecmat_module_nvidia_ga10x_tests)
 list(APPEND VECMAT_MODULE_TEST_SOURCES ${_ga10x}/test/test_ga10x.c)
+list(APPEND VECMAT_MODULE_BENCH_SOURCES ${_ga10x}/test/bench_ga10x.c)
