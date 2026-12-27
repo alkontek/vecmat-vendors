@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "unitest.h"
+#include "vecmat/cpu.h"
 #include "vecmat/fp16.h"
 
 static int near(float got, float ref, float tol)
@@ -44,6 +45,10 @@ TEST_CASE(intel_fp16_note_and_short_k, "[intel-fp16]")
     for (int i = 0; i < 4; ++i)
         REQUIRE(near(c[i], ref[i], 1e-5f));
     REQUIRE(note_ok(vm_fp16_note()));
+    if (strcmp(vm_fp16_note(), "fp16=avx512fp16") == 0)
+        REQUIRE(vm_cpu_has(VM_CPU_AVX512BW | VM_CPU_AVX512VL));
+    if (!vm_cpu_has(VM_CPU_AVX512BW) || !vm_cpu_has(VM_CPU_AVX512VL))
+        REQUIRE(strcmp(vm_fp16_note(), "fp16=avx512fp16") != 0);
 }
 
 TEST_CASE(intel_fp16_long_k_stays_f32, "[intel-fp16]")

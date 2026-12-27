@@ -10,6 +10,7 @@ void vm_intel_bf16_set(void);
 
 void vm_intel_bf16_register(void)
 {
-    if (vm_cpu_has(VM_CPU_AVX512BF16))
+    /* Kernel file is built with -mavx512bw and -mavx512vl. */
+    if (vm_cpu_has(VM_CPU_AVX512BF16 | VM_CPU_AVX512BW | VM_CPU_AVX512VL))
         vm_intel_bf16_set();
 }
