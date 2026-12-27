@@ -15,6 +15,14 @@ function(vecmat_module_alkontek_spectral_graph_sources name)
             ${_sg}/src/unrank.c
             ${_sg}/src/laplacian.c)
     target_include_directories(${name} PRIVATE ${_sg}/include)
+    # Same host guard as the Intel AVX-512 vendor kernels: x86-64, not MSVC.
+    if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
+        target_sources(${name} PRIVATE ${_sg}/src/bitset_vpopcntdq.c)
+        set_source_files_properties(${_sg}/src/bitset_vpopcntdq.c
+                TARGET_DIRECTORY ${name}
+                PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512vpopcntdq")
+        target_compile_definitions(${name} PRIVATE VECMAT_SG_VPOPCNTDQ)
+    endif()
 endfunction()
 
 function(vecmat_module_alkontek_spectral_graph_tests)

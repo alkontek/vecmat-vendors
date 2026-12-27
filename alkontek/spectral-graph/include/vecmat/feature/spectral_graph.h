@@ -96,6 +96,9 @@ VEC_API void vm_bitset_xor(vm_bitset *dst, const vm_bitset *a, const vm_bitset *
 /**
  * @brief Population count.
  *
+ * Uses AVX-512 VPOPCNTDQ when `vm_cpu_has_x86_ext(VM_CPU_X86_AVX512VPOPCNTDQ)`
+ * is set. Otherwise a scalar Kernighan loop.
+ *
  * @param bs Bitset.
  * @return Number of set bits.
  */

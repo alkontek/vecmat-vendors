@@ -6,6 +6,17 @@
 #include <vecmat/feature/spectral_graph.h>
 #include "unitest.h"
 
+static int popcount_ref(const vm_bitset *bs)
+{
+    int count = 0;
+    for (int i = 0; i < bs->nbits; ++i) {
+        if (vm_bitset_test(bs, i)) {
+            ++count;
+        }
+    }
+    return count;
+}
+
 TEST_CASE(bitset_set_and_popcount, "[spectral-graph]") {
     vm_bitset bs;
     REQUIRE(vm_bitset_alloc(&bs, 100));
@@ -19,6 +30,52 @@ TEST_CASE(bitset_set_and_popcount, "[spectral-graph]") {
     vm_bitset_clear(&bs, 63);
     REQUIRE(vm_bitset_popcount(&bs) == 2);
     vm_bitset_free(&bs);
+}
+
+TEST_CASE(bitset_popcount_null_and_empty, "[spectral-graph]") {
+    REQUIRE(vm_bitset_popcount(NULL) == 0);
+
+    vm_bitset empty = { 0 };
+    REQUIRE(vm_bitset_popcount(&empty) == 0);
+
+    vm_bitset bs;
+    REQUIRE(vm_bitset_alloc(&bs, 1));
+    REQUIRE(vm_bitset_popcount(&bs) == 0);
+    vm_bitset_set(&bs, 0);
+    REQUIRE(vm_bitset_popcount(&bs) == 1);
+    vm_bitset_free(&bs);
+}
+
+TEST_CASE(bitset_popcount_word_and_vector_tails, "[spectral-graph]") {
+    /* 1, 64, 65, 512, and 513 bits cover a partial word, one VPOPCNTDQ
+     * vector of eight words, and a one-word tail after that vector. */
+    const int sizes[] = { 1, 63, 64, 65, 127, 128, 511, 512, 513, 1000 };
+    for (int s = 0; s < (int)(sizeof sizes / sizeof sizes[0]); ++s) {
+        const int nbits = sizes[s];
+        vm_bitset bs;
+        REQUIRE(vm_bitset_alloc(&bs, nbits));
+        REQUIRE(vm_bitset_popcount(&bs) == 0);
+
+        for (int i = 0; i < nbits; ++i) {
+            vm_bitset_set(&bs, i);
+        }
+        REQUIRE(vm_bitset_popcount(&bs) == nbits);
+        REQUIRE(vm_bitset_popcount(&bs) == popcount_ref(&bs));
+
+        for (int i = 0; i < nbits; ++i) {
+            vm_bitset_clear(&bs, i);
+        }
+        REQUIRE(vm_bitset_popcount(&bs) == 0);
+
+        for (int i = 0; i < nbits; i += 3) {
+            vm_bitset_set(&bs, i);
+        }
+        if (nbits > 1) {
+            vm_bitset_set(&bs, nbits - 1);
+        }
+        REQUIRE(vm_bitset_popcount(&bs) == popcount_ref(&bs));
+        vm_bitset_free(&bs);
+    }
 }
 
 TEST_CASE(bitset_and_or_xor, "[spectral-graph]") {

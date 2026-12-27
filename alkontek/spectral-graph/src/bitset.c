@@ -4,9 +4,14 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <vecmat/cpu.h>
 #include <vecmat/feature/spectral_graph.h>
 
 #ifndef VECMAT_ABI_REPLICA
+
+#if defined(VECMAT_SG_VPOPCNTDQ)
+int vm_bitset_popcount_vpopcntdq(const vm_bitset *bs);
+#endif
 
 static int words_for(const int nbits)
 {
@@ -111,6 +116,12 @@ int vm_bitset_popcount(const vm_bitset *bs)
     if (!bs || !bs->words) {
         return 0;
     }
+
+#if defined(VECMAT_SG_VPOPCNTDQ)
+    if (vm_cpu_has_x86_ext(VM_CPU_X86_AVX512VPOPCNTDQ)) {
+        return vm_bitset_popcount_vpopcntdq(bs);
+    }
+#endif
 
     int count = 0;
     for (int i = 0; i < bs->nwords; ++i) {
