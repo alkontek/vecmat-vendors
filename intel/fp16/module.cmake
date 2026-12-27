@@ -14,7 +14,6 @@ set(_intel_fp16 "${CMAKE_CURRENT_LIST_DIR}")
 
 function(vecmat_module_intel_fp16_sources name)
     target_sources(${name} PRIVATE
-            ${_intel_fp16}/src/probe.c
             ${_intel_fp16}/src/f16c.c
             ${_intel_fp16}/src/avx512fp16.c
             ${_intel_fp16}/src/register.c)

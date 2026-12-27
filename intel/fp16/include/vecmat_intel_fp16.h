@@ -18,10 +18,11 @@
 /**
  * @brief Override `vm_gemm_fp16f32` when this CPU can convert binary16.
  *
- * No F16C: returns 0 and leaves the scalar slot. AVX-512 FP16 with
- * `VM_CPU_AVX512BW` and `VM_CPU_AVX512VL`: 16-wide convert plus f32 FMA,
- * note `fp16=avx512fp16`. F16C only: 8-wide convert plus f32 FMA, note
- * `fp16=f16c`. Accumulators stay f32. Does not call `vm_backend_register()`.
+ * No F16C: returns 0 and leaves the scalar slot. `VM_CPU_AVX512FP16` with
+ * `VM_CPU_AVX512F`, `VM_CPU_AVX512BW`, and `VM_CPU_AVX512VL`: 16-wide
+ * convert plus f32 FMA, note `fp16=avx512fp16`. F16C only: 8-wide convert
+ * plus f32 FMA, note `fp16=f16c`. Accumulators stay f32. Does not call
+ * `vm_backend_register()`.
  */
 VEC_API int vm_intel_fp16_register(void);
 

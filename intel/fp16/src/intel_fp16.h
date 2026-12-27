@@ -7,14 +7,6 @@
 
 #include "vecmat/fp16.h"
 
-enum {
-    VM_INTEL_FP16_F16C = 1u << 0,
-    VM_INTEL_FP16_AVX512FP16 = 1u << 1
-};
-
-/** @brief Runtime fp16 bits. 0 off x86-64. */
-unsigned vm_intel_fp16_features(void);
-
 void vm_intel_fp16_gemm_f16c(
     float *c, int ldc,
     const vm_fp16_t *a, int lda,

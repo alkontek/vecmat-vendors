@@ -8,10 +8,9 @@
 
 int vm_intel_fp16_register(void)
 {
-    /* AVX-512 FP16 has no core bit yet; still probed here.
-     * The convert kernel emits BW/VL ops (masked 16-bit loads). */
-    if ((vm_intel_fp16_features() & VM_INTEL_FP16_AVX512FP16)
-        && vm_cpu_has(VM_CPU_AVX512BW | VM_CPU_AVX512VL)) {
+    /* Convert kernel emits F/BW/VL ops (masked 16-bit loads). */
+    if (vm_cpu_has(VM_CPU_AVX512FP16 | VM_CPU_AVX512F
+                   | VM_CPU_AVX512BW | VM_CPU_AVX512VL)) {
         vm_fp16_set_gemm(vm_intel_fp16_gemm_avx512fp16, "fp16=avx512fp16");
         return 1;
     }

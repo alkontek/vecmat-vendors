@@ -45,10 +45,13 @@ TEST_CASE(intel_fp16_note_and_short_k, "[intel-fp16]")
     for (int i = 0; i < 4; ++i)
         REQUIRE(near(c[i], ref[i], 1e-5f));
     REQUIRE(note_ok(vm_fp16_note()));
-    if (strcmp(vm_fp16_note(), "fp16=avx512fp16") == 0)
-        REQUIRE(vm_cpu_has(VM_CPU_AVX512BW | VM_CPU_AVX512VL));
-    if (!vm_cpu_has(VM_CPU_AVX512BW) || !vm_cpu_has(VM_CPU_AVX512VL))
-        REQUIRE(strcmp(vm_fp16_note(), "fp16=avx512fp16") != 0);
+    if (vm_cpu_has(VM_CPU_AVX512FP16 | VM_CPU_AVX512F
+                   | VM_CPU_AVX512BW | VM_CPU_AVX512VL))
+        REQUIRE(strcmp(vm_fp16_note(), "fp16=avx512fp16") == 0);
+    else if (vm_cpu_has(VM_CPU_F16C))
+        REQUIRE(strcmp(vm_fp16_note(), "fp16=f16c") == 0);
+    else
+        REQUIRE(strcmp(vm_fp16_note(), "fp16=scalar") == 0);
 }
 
 TEST_CASE(intel_fp16_long_k_stays_f32, "[intel-fp16]")
