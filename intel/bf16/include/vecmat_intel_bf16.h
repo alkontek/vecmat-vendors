@@ -8,7 +8,8 @@
 /**
  * @brief Install the AVX-512 BF16 slot if the CPU has BF16, BW, and VL.
  *
- * Leaves the scalar slot when any of those bits is missing.
+ * The slot uses `vdpbf16ps` and f32 accumulators. Leaves the scalar slot
+ * when any of those bits is missing.
  */
 void vm_intel_bf16_register(void);
 
