@@ -34,7 +34,7 @@ function(vecmat_module_alkontek_int8_gemm_tests)
     foreach(_t vecmat_tests vecmat_benchmarks)
         if(TARGET ${_t})
             target_include_directories(${_t} PRIVATE
-                    ${_i8}/include ${CMAKE_SOURCE_DIR}/test)
+                    ${_i8}/include ${VECMAT_TEST_DIR})
         endif()
     endforeach()
     if(NOT MSVC AND TARGET vecmat_tests)
@@ -60,7 +60,7 @@ if(CMAKE_CUDA_COMPILER)
     if(VECMAT_BUILD_ABI_32)
         add_library(vecmat_int8_gemm_ga10x_obj32 OBJECT ${_i8}/src/ga10x.cu)
         target_include_directories(vecmat_int8_gemm_ga10x_obj32 PRIVATE
-                ${_i8}/include ${CMAKE_SOURCE_DIR}/include)
+                ${_i8}/include ${VECMAT_INCLUDE_DIR})
         target_compile_definitions(vecmat_int8_gemm_ga10x_obj32 PRIVATE
                 VECMAT_ABI_BITS=32 VECMAT_BUILDING VECMAT_HAVE_ABI_32)
         if(VECMAT_BUILD_ABI_64)
@@ -77,7 +77,7 @@ if(CMAKE_CUDA_COMPILER)
     if(VECMAT_BUILD_ABI_64)
         add_library(vecmat_int8_gemm_ga10x_obj64 OBJECT ${_i8}/src/ga10x.cu)
         target_include_directories(vecmat_int8_gemm_ga10x_obj64 PRIVATE
-                ${_i8}/include ${CMAKE_SOURCE_DIR}/include)
+                ${_i8}/include ${VECMAT_INCLUDE_DIR})
         target_compile_definitions(vecmat_int8_gemm_ga10x_obj64 PRIVATE
                 VECMAT_ABI_BITS=64 VECMAT_USE_F64 VECMAT_BUILDING VECMAT_HAVE_ABI_64)
         if(VECMAT_BUILD_ABI_32)

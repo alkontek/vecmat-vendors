@@ -54,7 +54,7 @@ function(vecmat_module_alkontek_md_tests)
     foreach(_t vecmat_tests vecmat_benchmarks)
         if(TARGET ${_t})
             target_include_directories(${_t} PRIVATE
-                    ${_md}/include ${CMAKE_SOURCE_DIR}/test)
+                    ${_md}/include ${VECMAT_TEST_DIR})
         endif()
     endforeach()
     if(NOT MSVC AND TARGET vecmat_tests)

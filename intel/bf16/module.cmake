@@ -35,7 +35,7 @@ function(vecmat_module_intel_bf16_tests)
         if(TARGET ${_t})
             target_include_directories(${_t} PRIVATE
                     ${_intel_bf16}/include ${_intel_bf16}/src
-                    ${CMAKE_SOURCE_DIR}/test)
+                    ${VECMAT_TEST_DIR})
         endif()
     endforeach()
 endfunction()

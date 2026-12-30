@@ -9,7 +9,7 @@ int rc = vm_nvidia_ga10x_register();
 `VM_DEVICE_OK` means the device is in the table. A second call with the same module is idempotent.
 `VM_DEVICE_ERR_UNSUPPORTED` means there is no 8.6 or 8.7 GPU, and the test returns without failing.
 
-The module is a `device`, so `-DVECMAT_MODULES=nvidia/ga10x` is a legal loader entry. It does not append `VECMAT_MODULE_HOOKS` or a backend register list. CUDA sources are not float objects. They build the static library `vecmat_nvidia_ga10x` for `sm_86` and `sm_87`. Configure fails if the CUDA toolkit is missing, or if the Vecmat build has no ABI 32. The default Vecmat build does not name this module.
+The module is a `device`, so `-DVECMAT_MODULES=nvidia/ga10x` is a legal loader entry. It does not append `VECMAT_MODULE_HOOKS` or a backend register list. CUDA sources are not float objects. They build the static library `vecmat_nvidia_ga10x` for `sm_86` and `sm_87`. When CMake finds the CUDA toolkit, the library links `cudart` and compiles the kernels. When it does not, the same library still builds and `vm_nvidia_ga10x_register` returns `VM_DEVICE_ERR_UNSUPPORTED`. Configure fails if the Vecmat build has no ABI 32. The default Vecmat build does not name this module.
 
 | Field | Value |
 |-------|--------|

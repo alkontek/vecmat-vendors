@@ -11,8 +11,8 @@
  *
  * GeForce 30xx is 8.6. Jetson Orin is 8.7. Call
  * `vm_nvidia_ga10x_register()` after the Vecmat device API is available.
- * A machine without one of those parts registers nothing and returns
- * `VM_DEVICE_ERR_UNSUPPORTED`.
+ * A machine without one of those parts, or without the CUDA toolkit,
+ * registers nothing and returns `VM_DEVICE_ERR_UNSUPPORTED`.
  */
 
 #include <vecmat.h>

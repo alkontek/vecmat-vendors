@@ -23,7 +23,7 @@ add_library(vecmat_arm_mali_g310 STATIC
         ${_g310}/src/mali_g310.c)
 target_include_directories(vecmat_arm_mali_g310 PRIVATE
         ${_g310}/include
-        ${CMAKE_SOURCE_DIR}/include)
+        ${VECMAT_INCLUDE_DIR})
 set_target_properties(vecmat_arm_mali_g310 PROPERTIES
         C_STANDARD 11
         C_STANDARD_REQUIRED ON
@@ -41,7 +41,7 @@ function(vecmat_module_arm_mali_g310_tests)
         return()
     endif()
     target_include_directories(vecmat_tests PRIVATE
-            ${_g310}/include ${CMAKE_SOURCE_DIR}/test)
+            ${_g310}/include ${VECMAT_TEST_DIR})
     if(MSVC)
         target_link_libraries(vecmat_tests PRIVATE vecmat_arm_mali_g310 vecmat_static)
     else()

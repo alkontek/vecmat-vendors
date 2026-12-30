@@ -23,7 +23,7 @@ add_library(vecmat_broadcom_videocore STATIC
         ${_vc}/src/videocore.c)
 target_include_directories(vecmat_broadcom_videocore PRIVATE
         ${_vc}/include
-        ${CMAKE_SOURCE_DIR}/include)
+        ${VECMAT_INCLUDE_DIR})
 set_target_properties(vecmat_broadcom_videocore PROPERTIES
         C_STANDARD 11
         C_STANDARD_REQUIRED ON
@@ -41,7 +41,7 @@ function(vecmat_module_broadcom_videocore_tests)
         return()
     endif()
     target_include_directories(vecmat_tests PRIVATE
-            ${_vc}/include ${CMAKE_SOURCE_DIR}/test)
+            ${_vc}/include ${VECMAT_TEST_DIR})
     if(MSVC)
         target_link_libraries(vecmat_tests PRIVATE vecmat_broadcom_videocore vecmat_static)
     else()

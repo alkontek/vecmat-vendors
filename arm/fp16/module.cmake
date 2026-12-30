@@ -30,7 +30,7 @@ function(vecmat_module_arm_fp16_tests)
     foreach(_t vecmat_tests vecmat_benchmarks)
         if(TARGET ${_t})
             target_include_directories(${_t} PRIVATE
-                    ${_arm_fp16}/include ${CMAKE_SOURCE_DIR}/test)
+                    ${_arm_fp16}/include ${VECMAT_TEST_DIR})
         endif()
     endforeach()
 endfunction()

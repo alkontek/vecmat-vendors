@@ -29,7 +29,7 @@ function(vecmat_module_alkontek_spectral_graph_tests)
     foreach(_t vecmat_tests vecmat_benchmarks)
         if(TARGET ${_t})
             target_include_directories(${_t} PRIVATE
-                    ${_sg}/include ${CMAKE_SOURCE_DIR}/test)
+                    ${_sg}/include ${VECMAT_TEST_DIR})
         endif()
     endforeach()
 endfunction()
