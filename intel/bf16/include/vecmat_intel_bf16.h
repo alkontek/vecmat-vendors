@@ -6,10 +6,12 @@
 #define VECMAT_INTEL_BF16_H
 
 /**
- * @brief Install the AVX-512 BF16 slot if the CPU has BF16, BW, and VL.
+ * @brief Install a SIMD bf16 GEMM slot when the CPU can run one.
  *
- * The slot uses `vdpbf16ps` and f32 accumulators. Leaves the scalar slot
- * when any of those bits is missing.
+ * `VM_CPU_AVX512BF16` with `VM_CPU_AVX512BW` and `VM_CPU_AVX512VL`:
+ * `vdpbf16ps` and f32 accumulators, note `bf16=avx512bf16`. Otherwise
+ * `VM_CPU_AVX2` with `VM_CPU_FMA`: widen bf16 to f32 and FMA in AVX2,
+ * note `bf16=avx2`. Leaves the scalar slot when neither path can run.
  */
 void vm_intel_bf16_register(void);
 

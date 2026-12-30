@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 ALKONTEK <git@alkontek.com>
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include "intel_bf16.h"
+
 #include <stddef.h>
 
 #include "vecmat/bf16.h"
@@ -107,12 +109,12 @@ static __m512 dot16_mask(const vm_bf16_t *arow, const vm_bf16_t *b, int ldb,
     return sum;
 }
 
-static void vm_gemm_bf16f32_avx512(
-    float *c, const int ldc,
-    const vm_bf16_t *a, const int lda,
-    const vm_bf16_t *b, const int ldb,
-    const int m, const int n, const int k,
-    const float alpha, const float beta)
+void vm_intel_bf16_gemm_avx512bf16(
+    float *c, int ldc,
+    const vm_bf16_t *a, int lda,
+    const vm_bf16_t *b, int ldb,
+    int m, int n, int k,
+    float alpha, float beta)
 {
     if (m <= 0 || n <= 0 || !c)
         return;
@@ -135,11 +137,16 @@ static void vm_gemm_bf16f32_avx512(
         }
     }
 }
+#else
+void vm_intel_bf16_gemm_avx512bf16(
+    float *c, int ldc,
+    const vm_bf16_t *a, int lda,
+    const vm_bf16_t *b, int ldb,
+    int m, int n, int k,
+    float alpha, float beta)
+{
+    (void)c; (void)ldc; (void)a; (void)lda; (void)b; (void)ldb;
+    (void)m; (void)n; (void)k; (void)alpha; (void)beta;
+}
 #endif
 
-void vm_intel_bf16_set(void)
-{
-#if VECMAT_INTEL_BF16_KERNEL
-    vm_bf16_set_gemm(vm_gemm_bf16f32_avx512, "bf16=avx512bf16");
-#endif
-}

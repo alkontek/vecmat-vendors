@@ -15,11 +15,15 @@ set(_intel_bf16 "${CMAKE_CURRENT_LIST_DIR}")
 function(vecmat_module_intel_bf16_sources name)
     target_sources(${name} PRIVATE
             ${_intel_bf16}/src/probe.c
+            ${_intel_bf16}/src/avx2.c
             ${_intel_bf16}/src/avx512bf16.c
             ${_intel_bf16}/src/register.c)
     target_include_directories(${name} PRIVATE
             ${_intel_bf16}/include ${_intel_bf16}/src)
     if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
+        set_source_files_properties(${_intel_bf16}/src/avx2.c
+                TARGET_DIRECTORY ${name}
+                PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
         set_source_files_properties(${_intel_bf16}/src/avx512bf16.c
                 TARGET_DIRECTORY ${name}
                 PROPERTIES COMPILE_OPTIONS "-mavx512bf16;-mavx512bw;-mavx512vl")
@@ -30,7 +34,8 @@ function(vecmat_module_intel_bf16_tests)
     foreach(_t vecmat_tests vecmat_benchmarks)
         if(TARGET ${_t})
             target_include_directories(${_t} PRIVATE
-                    ${_intel_bf16}/include ${CMAKE_SOURCE_DIR}/test)
+                    ${_intel_bf16}/include ${_intel_bf16}/src
+                    ${CMAKE_SOURCE_DIR}/test)
         endif()
     endforeach()
 endfunction()
