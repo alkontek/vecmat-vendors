@@ -51,6 +51,9 @@ cmake -S . -B build \
 
 - `arm/fp16` — Arm fp16 GEMM override (width)
 - `intel/fp16` — Intel fp16 GEMM override (width)
+- `intel/vnni` — signed int8 by int8 block-scale GEMM (feature).
+  Activations and weights are int8. AVX-512 VNNI on x86-64 when the
+  CPU reports it. Not `vm_int8_gemm`.
 - `alkontek/md` — cutoff neighbor lists, caller-supplied pair exclusions,
   shifted-force Lennard-Jones and Coulomb pairs, and the kinetic energy of a 
   particle span (feature).
