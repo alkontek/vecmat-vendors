@@ -55,7 +55,8 @@ cmake -S . -B build \
   shifted-force Lennard-Jones and Coulomb pairs, and the kinetic energy of a 
   particle span (feature).
 - `alkontek/int8-gemm` — weight-only block-scale int8 GEMM (feature). 
-  Activations stay the float width. NEON on AArch64, GA10x when CUDA is present.
+  Activations stay the float width. NEON on AArch64, AVX-512BW or AVX2 on
+  x86-64, GA10x when CUDA is present.
 - `alkontek/transformer` — fused SwiGLU, Llama half-split RoPE, and square 
   causal grouped-query attention (feature). Scalar f32 and f64.
 - `nvidia/ga10x` — GeForce 30xx (compute capability 8.6) and Jetson Orin

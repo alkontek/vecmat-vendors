@@ -232,6 +232,68 @@ TEST_CASE(int8_gemm_padded_matches_double, "[int8-gemm]") {
     }
 }
 
+TEST_CASE(int8_gemm_wide_n_matches_double, "[int8-gemm]") {
+    enum { M = 2, N = 19, K = 17, BLOCK = 5, LDA = 21, LDB = 23, LDS = 25, LDC = 22 };
+    enum { NBLK = (K + BLOCK - 1) / BLOCK };
+    vm_float_t A[M * LDA];
+    int8_t B[K * LDB];
+    vm_float_t scales[NBLK * LDS];
+    vm_float_t C[M * LDC];
+    double Ad[M * LDA];
+    double Sd[NBLK * LDS];
+    double Cd[M * LDC];
+    double Cin[M * LDC];
+    double tabs[M * LDC];
+
+    fill_f(A, M * LDA, VM_F(99.0));
+    memset(B, 0x5a, sizeof B);
+    fill_f(scales, NBLK * LDS, VM_F(-77.0));
+    fill_f(C, M * LDC, VM_F(-4.0));
+
+    for (int i = 0; i < M; ++i) {
+        for (int k = 0; k < K; ++k) {
+            const vm_float_t v = (vm_float_t)(((i * 5 + k * 3) % 9) - 4);
+            A[(size_t)i * LDA + (size_t)k] = v;
+            Ad[(size_t)i * LDA + (size_t)k] = (double)v;
+        }
+    }
+    for (int k = 0; k < K; ++k) {
+        for (int j = 0; j < N; ++j) {
+            const int raw = ((k * 17 + j * 19) % 251) - 125;
+            B[(size_t)k * LDB + (size_t)j] = (int8_t)raw;
+        }
+    }
+    B[0] = (int8_t)-128;
+    B[LDB + 16] = 127;
+    for (int b = 0; b < NBLK; ++b) {
+        for (int j = 0; j < N; ++j) {
+            const vm_float_t v = (vm_float_t)((b + 1) * (j % 5 + 1)) * VM_F(0.125);
+            scales[(size_t)b * LDS + (size_t)j] = v;
+            Sd[(size_t)b * LDS + (size_t)j] = (double)v;
+        }
+    }
+    for (int i = 0; i < M * LDC; ++i) {
+        Cd[i] = -4.0;
+        Cin[i] = -4.0;
+    }
+
+    REQUIRE(vm_int8_gemm(C, LDC, A, LDA, B, LDB, scales, LDS,
+                         M, N, K, BLOCK, VM_F(0.75), VM_F(1.25)));
+    int8_oracle(Cd, LDC, Ad, LDA, B, LDB, Sd, LDS,
+                M, N, K, BLOCK, 0.75, 1.25, tabs);
+
+    for (int i = 0; i < M; ++i) {
+        for (int j = 0; j < N; ++j) {
+            const size_t idx = (size_t)i * LDC + (size_t)j;
+            const vm_float_t tol = int8_bound(0.75, 1.25, Cin[idx], tabs[idx], K);
+            REQUIRE(VECMAT_EQ(C[idx], (vm_float_t)Cd[idx], tol));
+        }
+        for (int j = N; j < LDC; ++j) {
+            REQUIRE(C[(size_t)i * LDC + (size_t)j] == VM_F(-4.0));
+        }
+    }
+}
+
 TEST_CASE(int8_gemm_beta_and_alpha_edges, "[int8-gemm]") {
     vm_float_t C[4];
     vm_float_t A[1];

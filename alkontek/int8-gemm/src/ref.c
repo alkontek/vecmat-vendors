@@ -5,11 +5,16 @@
 /**
  * Scalar reference for `vm_int8_gemm`. On AArch64 this module compiles
  * `neon.c` and sets `VECMAT_INT8_GEMM_NEON`, so this file steps aside.
+ * On x86-64 the product uses AVX-512BW or AVX2 when those kernels are
+ * compiled and the CPU reports the matching bits.
  */
 
 #include <stddef.h>
 
+#include <vecmat/cpu.h>
 #include <vecmat/feature/int8_gemm.h>
+
+#include "int8_gemm_internal.h"
 
 #if !defined(_MSC_VER)
 #pragma STDC FP_CONTRACT OFF
@@ -103,7 +108,7 @@ static void int8_gemm_accum(
 }
 
 /**
- * @brief Scalar `vm_int8_gemm`.
+ * @brief `vm_int8_gemm`. SIMD product when an x86 kernel is present.
  */
 bool vm_int8_gemm(
     vm_float_t *C, const int ldc,
@@ -128,6 +133,22 @@ bool vm_int8_gemm(
         int8_gemm_scale_c(C, ldc, M, N, beta);
         return true;
     }
+
+#if defined(VECMAT_INT8_GEMM_AVX512)
+    if (vm_cpu_has(VM_CPU_AVX512F | VM_CPU_AVX512BW)) {
+        int8_gemm_accum_avx512(C, ldc, A, lda, B, ldb, scales, lds,
+                               M, N, K, block, alpha, beta);
+        return true;
+    }
+#endif
+
+#if defined(VECMAT_INT8_GEMM_AVX2)
+    if (vm_cpu_has(VM_LEVEL_AVX2)) {
+        int8_gemm_accum_avx2(C, ldc, A, lda, B, ldb, scales, lds,
+                             M, N, K, block, alpha, beta);
+        return true;
+    }
+#endif
 
     int8_gemm_accum(C, ldc, A, lda, B, ldb, scales, lds,
                     M, N, K, block, alpha, beta);

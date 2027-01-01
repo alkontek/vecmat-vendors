@@ -1,6 +1,6 @@
 # Block-scale int8 GEMM
 
-Feature module for [Vecmat](https://github.com/alkavan/vecmat) `0.5.x`.
+Feature module for [Vecmat](https://github.com/alkavan/vecmat).
 Loaded as `alkontek/int8-gemm`. It does not register a backend or a width,
 it does not add a `vm_dtype`, and it does not enter `vm_gemm_ukernel`.
 
@@ -24,11 +24,16 @@ C[i, j] = alpha * acc + beta * C[i, j]
 ```
 
 `beta == 0` does not read `C`. The scalar reference is `src/ref.c`.
-On AArch64, `src/neon.c` replaces that body. When the CUDA toolkit is
-present, `src/ga10x.cu` builds `vecmat_int8_gemm_ga10x` for sm_86 and
-sm_87. That library defines the same symbols and is not linked into
-libvecmat. It does not register a device.
-`nvidia/ga10x` stays TF32 WMMA.
+On AArch64, `src/neon.c` replaces that body. On x86-64, `src/ref.c` keeps
+the public entry and the scalar fallback. When AVX-512F and AVX-512BW are
+present it uses `src/avx512.c` (16 f32 columns or 8 f64 columns). Else
+when AVX2 and FMA are present it uses `src/avx2.c` (8 f32 columns or 4
+f64 columns). Both convert int8 weights to `vm_float_t` and accumulate in
+float. Activations stay the float width, so AVX-512 VNNI is unused.
+When the CUDA toolkit is present, `src/ga10x.cu` builds
+`vecmat_int8_gemm_ga10x` for sm_86 and sm_87. That library defines the
+same symbols and is not linked into libvecmat. It does not register a
+device. `nvidia/ga10x` stays TF32 WMMA.
 
 ```bash
 cmake -S vecmat -B build -G Ninja \
@@ -41,5 +46,5 @@ cmake --build build --parallel --target vecmat_tests
 ./build/test/vecmat_tests
 ```
 
-Point `vecmat` at `0.5.x-dev`. Link `vecmat_int8_gemm_ga10x` only in a
-binary that does not already contain `vm_int8_gemm` from libvecmat.
+Link `vecmat_int8_gemm_ga10x` only in a binary that does not already
+contain `vm_int8_gemm` from libvecmat.

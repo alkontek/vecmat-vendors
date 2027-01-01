@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 # Weight-only block-scale int8 GEMM. Loaded as alkontek/int8-gemm.
-# Scalar reference, plus a NEON body on AArch64 and a GA10x library when
-# the CUDA toolkit is present. Does not register a backend, a width, or a
-# device, and does not enter vm_gemm_ukernel. nvidia/ga10x stays TF32 WMMA.
+# Scalar reference, plus a NEON body on AArch64, AVX2 / AVX-512BW bodies
+# on x86-64, and a GA10x library when the CUDA toolkit is present. Does
+# not register a backend, a width, or a device, and does not enter
+# vm_gemm_ukernel. nvidia/ga10x stays TF32 WMMA.
 # The GA10x archive is sm_86 and sm_87.
 
 set(VECMAT_MODULE_KIND feature)
@@ -14,7 +15,7 @@ set(_i8 "${CMAKE_CURRENT_LIST_DIR}")
 
 function(vecmat_module_alkontek_int8_gemm_sources name)
     target_sources(${name} PRIVATE ${_i8}/src/ref.c)
-    target_include_directories(${name} PRIVATE ${_i8}/include)
+    target_include_directories(${name} PRIVATE ${_i8}/include ${_i8}/src)
     if(NOT MSVC)
         set_source_files_properties(${_i8}/src/ref.c
                 TARGET_DIRECTORY ${name}
@@ -27,6 +28,21 @@ function(vecmat_module_alkontek_int8_gemm_sources name)
         set_source_files_properties(${_i8}/src/neon.c
                 TARGET_DIRECTORY ${name}
                 PROPERTIES COMPILE_OPTIONS "-march=armv8-a+simd;-ffp-contract=off")
+    endif()
+    # Same host guard as the other x86 vendor kernels: x86-64, not MSVC.
+    if(VECMAT_ENABLE_AVX2 AND NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
+        target_sources(${name} PRIVATE ${_i8}/src/avx2.c)
+        target_compile_definitions(${name} PRIVATE VECMAT_INT8_GEMM_AVX2)
+        set_source_files_properties(${_i8}/src/avx2.c
+                TARGET_DIRECTORY ${name}
+                PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-ffp-contract=off")
+    endif()
+    if(VECMAT_ENABLE_AVX512F AND NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
+        target_sources(${name} PRIVATE ${_i8}/src/avx512.c)
+        target_compile_definitions(${name} PRIVATE VECMAT_INT8_GEMM_AVX512)
+        set_source_files_properties(${_i8}/src/avx512.c
+                TARGET_DIRECTORY ${name}
+                PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mfma;-ffp-contract=off")
     endif()
 endfunction()
 
